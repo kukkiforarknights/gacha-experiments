@@ -16,7 +16,7 @@ def five_star_chance(pity):
         return BASE_RATE
     ramp_steps = HARD_PITY - SOFT_PITY_START
     increase_per_pull = (1.0 - BASE_RATE) / ramp_steps
-    return min(1.0, BASE_RATE + (pity - SOFT_PITY_START + 1) * increase_per_pull)
+    return min(1.0, BASE_RATE + (pity - SOFT_PITY_START) * increase_per_pull)
 
 def run_experiment():
     pulls = 0
