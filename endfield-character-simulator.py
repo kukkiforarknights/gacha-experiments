@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 # Base rates and constants
 # --------------------
 BASE_SIX_STAR_RATE = 0.008
-PITY_START = 66
+PITY_START = 65
 PITY_INCREMENT = 0.05
 MAX_PITY = 80
 
@@ -29,12 +29,13 @@ TICKETS_FOUR_STAR = 20
 # --------------------
 TARGET_RATE_UPS = 6
 EXPERIMENTS = 10000
+SEASONAL_BANNER = True #New at 30 pull free 10 pull feature. Note this is only for seasonal banners, make it False if not needed.
 
 # --------------------
 # 6★ chance function with pity
 # --------------------
 def six_star_chance(pity):
-    if pity < PITY_START:
+    if pity <= PITY_START:
         return BASE_SIX_STAR_RATE
     return min(1.0, BASE_SIX_STAR_RATE + (pity - 65) * PITY_INCREMENT)
 
@@ -47,6 +48,7 @@ def run_experiment():
     five_star_pity = 0
     rate_up_count = 0
     tickets_total = 0
+    tickets_at_120 = 0 
 
     first_rate_up_pull = None
     tickets_at_first_rate_up = None
@@ -55,6 +57,24 @@ def run_experiment():
 
     while rate_up_count < TARGET_RATE_UPS:
         pulls += 1
+        if SEASONAL_BANNER:
+            if pulls == 30:
+                for _ in range(10):
+                    free_roll = random.random()
+                    if free_roll < BASE_SIX_STAR_RATE:
+                        tickets_total += TICKETS_SIX_STAR
+                        if random.random() < 0.5:
+                            rate_up_count += 1
+                            if first_rate_up_pull is None:
+                                first_rate_up_pull = pulls
+                                tickets_at_first_rate_up = tickets_total 
+                        else:
+                            if first_rate_up_pull is None:
+                                off_banner_before_first += 1
+                    elif free_roll < BASE_SIX_STAR_RATE + BASE_FIVE_STAR_RATE:
+                        tickets_total += TICKETS_FIVE_STAR
+                    else:
+                        tickets_total += TICKETS_FOUR_STAR
         if pulls == 120:
             tickets_at_120 = tickets_total
         six_star_pity += 1
@@ -85,9 +105,7 @@ def run_experiment():
         # --- 240 guaranteed ---
         if pulls % RATE_UP_240 == 0:
             rate_up_count += 1
-            tickets_total += 0 # NO TICKETS GAINED FOR POTENTIAL TOKEN
-            six_star_pity = 0
-            five_star_pity = 0
+            tickets_total += 0 # NO TICKETS GAINED FOR POTENTIAL TOKEN, AS WELL AS NO PITY RESET
             if first_rate_up_pull is None:
                 first_rate_up_pull = pulls
                 tickets_at_first_rate_up = tickets_total
