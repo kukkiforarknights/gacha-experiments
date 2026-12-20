@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silver Palace · Revelation simulator</title>
+<style>
+:root{--ink:#142d32;--sub:#476269;--paper:#f4f6f1;--card:#fffefa;--rule:#d2dfd6;--accent:#125f54;--tint:#e4f0e9;--gold:#b18447}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:#132e32;color:#f8f6ec;border-bottom:4px solid var(--gold)}
+.shell{max-width:1240px;margin:auto;padding-inline:26px}
+header .shell{padding-block:27px 26px}
+h1,h2{font-family:Georgia,serif;margin:0;font-weight:600;line-height:1.13}
+h1{font-size:clamp(32px,5vw,49px)}
+h2{font-size:25px}
+header p{color:#d4e6df;margin:7px 0 0}
+main.shell{padding-block:20px 34px}
+nav,.modes,.actions,.chart-tools,.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{margin-bottom:14px}
+button,select,input[type=number]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:6px 10px}
+button,select{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav button{flex:1;min-width:144px;text-align:left;padding:9px 12px}
+nav small{display:block;opacity:.86}
+.workspace{display:grid;grid-template-columns:minmax(225px,272px) minmax(0,1fr);gap:14px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:13px;padding:16px 19px}
+aside h2{margin-bottom:11px}
+.field{display:block;margin:9px 0;font-size:13px;color:var(--sub)}
+.field :is(input[type=number],select){display:block;margin-top:4px;width:100%;color:var(--ink)}
+.field.inline{margin:0;display:flex;align-items:center;gap:6px}
+.field.inline :is(input[type=number],select){width:auto;margin:0;max-width:100%}
+input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+.button-small{font-size:13px}
+.condition-actions{margin:10px 0}
+hr{border:0;border-top:1px solid var(--rule);margin:15px 0}
+.text-sub{color:var(--sub)}
+.fine{color:var(--sub);font-size:13px}
+.notice{background:var(--tint);border-radius:9px;padding:10px 12px;color:var(--ink);font-size:14px;margin:12px 0 0}
+.disclosure{line-height:1.42}
+.disclosure summary{color:var(--accent);cursor:pointer;font-weight:650}
+.disclosure p{margin:9px 0;color:var(--sub);font-size:14px}
+.graph{min-height:522px}
+.graph h2{margin:17px 0 4px}
+.description{margin:0;min-height:22px;color:var(--sub)}
+.modes button{font-size:14px}
+.chart-tools{margin-top:14px;gap:8px 16px}
+.chart-tools input[type=range]{width:130px}
+.chart-tools input[type=number]{width:72px!important}
+.next-chart{display:grid;gap:12px;margin:19px 0 12px}
+.bar-row{display:grid;grid-template-columns:106px 1fr 72px;gap:10px;align-items:center}
+.bar-row strong:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar-track{height:15px;background:#edf1ed;border-radius:3px;position:relative}
+.bar-fill{height:100%;border-radius:3px;background:var(--series);min-width:0}
+.plot{display:block;width:100%;height:280px;touch-action:pan-y;margin:8px 0 2px}
+.legend{gap:6px 14px;min-height:23px}
+.legend label,.legend span{display:inline-flex;gap:5px;align-items:center;font-size:13px}
+.swatch{width:13px;height:3px;display:inline-block;background:var(--series)}
+.results{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:12px}
+.stat{flex:1;min-width:124px;border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.stat small{display:block;color:var(--sub)}
+.stat strong{font-variant-numeric:tabular-nums;font-size:19px}
+.record{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.record p{margin:0 0 7px}
+.record .actions{gap:5px}
+.record button{font-size:13px;padding:5px 8px}
+.footer{margin-top:14px}
+table{width:100%;border-collapse:collapse;margin:9px 0;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+a{color:var(--accent);text-underline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:790px){.workspace{grid-template-columns:1fr}.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}.graph{min-height:0}.plot{height:260px}}
+@media(max-width:470px){.shell{padding-inline:12px}.panel{padding:13px 12px}.modes{gap:5px}.modes button{font-size:13px;padding:5px 7px}.bar-row{grid-template-columns:75px 1fr 62px;gap:6px}.plot{height:240px}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+<h1>Silver Palace · Revelation simulator</h1>
+<p>Check your next pull or explore the odds over a full session.</p>
+</div></header>
+<main class="shell">
+<nav id="banners" aria-label="Choose a banner"></nav>
+<div class="workspace">
+<aside class="panel" aria-labelledby="state-heading">
+<h2 id="state-heading">Current pity</h2>
+<div class="inputs">
+<label class="field"><span id="target-label">Pulls since target 5★</span><input type="number" min="0" id="age-five" value="0"></label>
+<label class="field">Consecutive 3★ pulls<input type="number" min="0" max="9" id="age-four" value="0"></label>
+<label class="field" id="age-featured-field" hidden>Pulls since featured 4★<input type="number" min="0" max="19" id="age-featured" value="0"></label>
+</div>
+<div class="condition-actions actions">
+<button type="button" class="button-small" id="example">8 straight 3★</button>
+<button type="button" class="button-small" id="reset">Reset</button>
+</div>
+<p class="notice" id="deadlines" aria-live="polite"></p>
+<hr>
+<details class="disclosure">
+<summary>Model settings</summary>
+<label class="field">5★ soft-pity fit
+<select id="curve"><option value="power">Power fit</option><option value="exponential">Exponential fit</option></select>
+</label>
+<label class="field" id="upgrade-field"><input type="checkbox" id="upgrade"> Test a 20-pull featured 4★ timer</label>
+<p>The rolling 10-pull model resets after any 4★ or 5★. The 20-pull test may add 4★ results and can defer a featured 4★ when a 5★ takes priority.</p>
+</details>
+</aside>
+<section class="panel graph" aria-labelledby="chart-title">
+<div class="modes" id="modes" aria-label="Choose a graph">
+<button type="button" data-view="next" aria-pressed="true">Next pull</button>
+<button type="button" data-view="counts" aria-pressed="false">Session counts</button>
+<button type="button" data-view="trace" aria-pressed="false">By pull number</button>
+<button type="button" data-view="pity" aria-pressed="false">5★ pity curve</button>
+</div>
+<h2 id="chart-title">Odds on your next pull</h2>
+<p class="description" id="chart-description"></p>
+<div class="chart-tools" id="session-controls" hidden>
+<label class="field inline">Future pulls <input type="range" id="budget" min="1" max="150" value="100" aria-label="Future pulls slider"><input type="number" id="budget-number" min="1" max="150" value="100" aria-label="Future pulls"></label>
+<label class="field inline">Count <select id="metric"></select></label>
+<label class="field inline">At least <input type="number" min="0" max="150" id="threshold" value="10" aria-label="Count threshold"></label>
+</div>
+<div class="chart-tools" id="trace-controls" hidden>
+<label class="field inline">Measure <select id="trace-type"><option value="cumulative">At least one by pull N</option><option value="onPull">On pull N, averaged over histories</option></select></label>
+<label class="field inline">Inspect pull <input type="number" id="inspect" min="1" max="150" value="10"></label>
+</div>
+<div id="next-chart" class="next-chart" role="list" aria-label="Mutually exclusive odds"></div>
+<svg width="900" height="280" id="plot" class="plot" role="img" aria-labelledby="chart-title chart-description" hidden></svg>
+<div class="legend" id="legend" aria-label="Chart legend"></div>
+<div class="results" id="results"></div>
+<p id="graph-note" class="notice"></p>
+<div class="record" id="record">
+<p class="fine">Record an outcome to update the counters.</p>
+<div class="actions" id="outcome-buttons"></div>
+</div>
+<div class="chart-tools" id="export-controls" hidden>
+<button type="button" class="button-small" id="export">Download plotted data (CSV)</button>
+</div>
+</section>
+</div>
+<details class="panel disclosure footer">
+<summary>Published rates and model assumptions</summary>
+<div id="rate-table"></div>
+<p>The documented base rates are 0.8% for any 5★, 6% for exactly 4★ and 93.2% for a 3★ Motive. The overall rates include guarantees. The lower-rarity guarantee is 4★ or higher within ten pulls. The forecast treats this as a rolling counter.</p>
+<p>Silver Studio gave the start, endpoint and hard limit for the 5★ target. Both fits use those anchors and the published average for that target. The model holds the off-banner 5★ chance at 0.4% before hard pity. Published and modeled overall rates differ, as shown above.</p>
+<p>Limited banners also list a featured 4★ within 20 pulls. The default estimate leaves that interaction unspecified. The optional model tests one way to implement it. The standard character selector at 200 pulls is a separate reward.</p>
+<p><a href="https://silverpalace.elementagames.com/en-us/newsDetail?id=376">Silver Studio’s December 19 letter</a> · <a href="https://allthings.how/silver-palace-how-to-pull-on-revelation-banners-and-check-your-pity/">In-game rate and guarantee screenshots</a></p>
+</details>
+</main>
+<script type="application/json" id="dataset">{"rules":{"baseFour":0.06,"publishedFour":0.12,"fourDeadline":10,"featuredDeadline":20,"softStart":66,"matches":[[1,1,0,0,1],[1,0,0,0,1],[0,0,1,0,1],[0,0,1,0,1],[0,0,0,1,0]]},"banners":{"limited-character":{"title":"Limited character","inGame":"Limited-Time Repertoire","hard":100,"limited":true,"baseOff":0.004,"publishedAny":0.0163,"publishedTarget":0.014,"hazards":{"power":[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004447950323078074,0.00560526159568203,0.007386880447081082,0.009752568215298494,0.012675842490473781,0.016137125102414662,0.02012098215730283,0.024614734172097745,0.02960765909040514,0.035090493839685336,0.04105510245465717,0.04749424435061482,0.054401406361004934,0.061770677257181286,0.06959665163545273,0.07787435473708737,0.08659918258044082,0.09576685354456288,0.10537336868294554,0.11541497880544457,0.1258881568856369,0.13678957471397274,0.14811608297610418,0.1598646941238687,0.1720325675451995,0.18461699664313846,0.19761539751294038,0.21102529896675887,0.22484433370236068,0.23907023044913023,0.2537008069537573,0.2687339636912562,0.2841676782056721,0.3,1.0],"exponential":[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.006385437358957709,0.008934097204370137,0.011657147962012296,0.014566522252207394,0.017674969179497672,0.02099611020021263,0.02454449881275062,0.02833568433214142,0.03238628002835466,0.036714035926941696,0.041337916591028784,0.0462781842255086,0.051556487467598666,0.05719595625285456,0.0632213031723472,0.06965893176516016,0.07653705222075254,0.08388580499820447,0.09173739290405439,0.10012622220750297,0.10908905341136256,0.11866516233944087,0.12889651224625737,0.13982793770329022,0.1515073410675572,0.16398590239347194,0.1773183037078254,0.19156296863068192,0.20678231839222944,0.223043045367467,0.2404164053273827,0.25897852968728635,0.2788107591205962,0.3,1.0]},"bounds":[[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.3,1.0],[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,1.0]],"stationary":{"rolling":{"power":[0.01799938241724252,0.014000000000163576,0.12221015703411969,0.8597904605484096,0.14020953945136222],"exponential":[0.01799915783835193,0.014000000000203164,0.12220311320813046,0.8597977289533175,0.1402022710464824]},"upgrade":{"power":[0.017999382417242527,0.01400000000016358,0.13086123422311474,0.8511393833594152,0.14886061664035727],"exponential":[0.017999157838351945,0.014000000000203176,0.13085679392471689,0.8511440482367315,0.14885595176306882]}}},"limited-motive":{"title":"Limited Motive","inGame":"Limited-Time Monologue","hard":80,"limited":true,"baseOff":0.004,"publishedAny":0.0175,"publishedTarget":0.015,"hazards":{"power":[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.0048977234768389655,0.0073816541745993815,0.011346149457718913,0.016738426978485647,0.023522798587107725,0.03167237086012215,0.04116562376528182,0.05198465884094568,0.06411418131245368,0.07754085644994034,0.09225287693597391,0.10823965826280876,0.1254916162998634,0.144,1.0],"exponential":[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.0069638221574597065,0.010432602036986156,0.014492371217914517,0.019243818808952144,0.02480478870754493,0.03131320232687766,0.03893047927905735,0.04784554085317971,0.05827949558127324,0.07049112310204249,0.08478329233146145,0.10151047312165015,0.12108752770981732,0.144,1.0]},"bounds":[[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.144,1.0],[0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.004,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,0.144,1.0]],"stationary":{"rolling":{"power":[0.018980036541823068,0.014999999999874029,0.12160511626920177,0.8594148471886934,0.14058515281102485],"exponential":[0.01897944067712993,0.015000000000234569,0.12159653739921772,0.8594240219233757,0.14057597807634764]},"upgrade":{"power":[0.0189800365418231,0.014999999999874055,0.13041569897419286,0.8506042644837036,0.14939573551601598],"exponential":[0.01897944067712997,0.0150000000002346,0.13040800221089457,0.8506125571117011,0.14938744288802452]}}},"standard-character":{"title":"Standard character","inGame":"Standard Repertoire","hard":80,"limited":false,"baseOff":0.0,"publishedAny":0.018,"publishedTarget":0.018,"hazards":{"power":[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.022156031643692682,0.040873470634935724,0.06181281305772517,0.08433954901955021,0.10812542629020458,0.1329653839693563,0.15871761452613434,0.18527750164337656,0.2125643102582304,0.24051362696889697,0.2690727264172365,0.2981975626856182,0.32785072546167243,0.358,1.0],"exponential":[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.02586862367961621,0.04462920330091973,0.06432626302067695,0.08500654952755654,0.10671914298523108,0.1295155735134745,0.15344994348369773,0.17857905591916387,0.2049625493046139,0.23266303912524355,0.26174626647094323,0.2922812540584812,0.32434047004191535,0.358,1.0]},"bounds":[[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.358,1.0],[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,1.0]],"stationary":{"rolling":{"power":[0.018000000000234564,0.018000000000234564,0.1221980551546964,0.8598019448449105,0.14019805515493095],"exponential":[0.018000000000130887,0.018000000000130887,0.1221939425260358,0.8598060574736723,0.14019394252616668]}}},"standard-motive":{"title":"Standard Motive","inGame":"Standard Monologue","hard":80,"limited":false,"baseOff":0.0,"publishedAny":0.018,"publishedTarget":0.018,"hazards":{"power":[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.022156031643692682,0.040873470634935724,0.06181281305772517,0.08433954901955021,0.10812542629020458,0.1329653839693563,0.15871761452613434,0.18527750164337656,0.2125643102582304,0.24051362696889697,0.2690727264172365,0.2981975626856182,0.32785072546167243,0.358,1.0],"exponential":[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.02586862367961621,0.04462920330091973,0.06432626302067695,0.08500654952755654,0.10671914298523108,0.1295155735134745,0.15344994348369773,0.17857905591916387,0.2049625493046139,0.23266303912524355,0.26174626647094323,0.2922812540584812,0.32434047004191535,0.358,1.0]},"bounds":[[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.358,1.0],[0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.008,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,0.358,1.0]],"stationary":{"rolling":{"power":[0.018000000000234564,0.018000000000234564,0.1221980551546964,0.8598019448449105,0.14019805515493095],"exponential":[0.018000000000130887,0.018000000000130887,0.1221939425260358,0.8598060574736723,0.14019394252616668]}}}}}</script>
+<script>
+function makeModel(rules, banner, curve, proposedUpgrade) {
+  const upgrade = banner.limited && proposedUpgrade;
+  const fourStates = rules.fourDeadline;
+  const featuredStates = upgrade ? rules.featuredDeadline : 1;
+  const stateCount = banner.hard * fourStates * featuredStates;
+  const matches = rules.matches;
+  const outcomeCount = matches.length;
+  const metricCount = matches[0].length;
+  const chances = new Float64Array(stateCount * outcomeCount);
+  const destinations = new Int32Array(chances.length);
+  const hazard = banner.hazards[curve];
+  const indexOf = ([age, four, featured]) => (age * fourStates + four) * featuredStates + featured;
+  const stateAt = index => [
+    Math.floor(index / (fourStates * featuredStates)),
+    Math.floor(index / featuredStates) % fourStates,
+    index % featuredStates,
+  ];
+
+  for (let index = 0; index < stateCount; index += 1) {
+    const [age, four, featured] = stateAt(index);
+    const target = hazard[age];
+    const offBanner = age < banner.hard - 1 ? banner.baseOff : 0;
+    const residual = 1 - target - offBanner;
+    const featuredDue = upgrade && featured === featuredStates - 1;
+    const fourDue = four === fourStates - 1;
+    const exactFour = fourDue || featuredDue ? residual : Math.min(residual, rules.baseFour);
+    const featuredFour = banner.limited ? exactFour * (featuredDue ? 1 : 0.5) : 0;
+    const nextAge = Math.min(age + 1, banner.hard - 1);
+    const nextFour = Math.min(four + 1, fourStates - 1);
+    const nextFeatured = Math.min(featured + 1, featuredStates - 1);
+    const offset = index * outcomeCount;
+    chances.set([target, offBanner, featuredFour, exactFour - featuredFour, residual - exactFour], offset);
+    destinations.set([
+      indexOf([0, 0, nextFeatured]),
+      indexOf([nextAge, 0, nextFeatured]),
+      indexOf([nextAge, 0, 0]),
+      indexOf([nextAge, 0, nextFeatured]),
+      indexOf([nextAge, nextFour, nextFeatured]),
+    ], offset);
+  }
+
+  function outcomes(state) {
+    const offset = indexOf(state) * outcomeCount;
+    return Array.from(chances.slice(offset, offset + outcomeCount));
+  }
+
+  function next(state) {
+    const weights = outcomes(state);
+    return Array.from({ length: metricCount }, (_, metric) =>
+      weights.reduce((sum, weight, outcome) => sum + matches[outcome][metric] * weight, 0));
+  }
+
+  function record(state, outcome) {
+    const edge = indexOf(state) * outcomeCount + outcome;
+    return chances[edge] > 0 ? stateAt(destinations[edge]) : null;
+  }
+
+  function trace(pulls, start) {
+    const initial = indexOf(start);
+    const blank = () => Array.from({ length: 1 + metricCount }, () => new Float64Array(stateCount));
+    let current = blank();
+    let following = blank();
+    for (const mass of current) mass[initial] = 1;
+    const cumulative = [new Array(metricCount).fill(0)];
+    const onPull = [];
+    for (let pull = 0; pull < pulls; pull += 1) {
+      following.forEach(mass => mass.fill(0));
+      const chanceOnPull = new Array(metricCount).fill(0);
+      for (let index = 0; index < stateCount; index += 1) {
+        const weight = current[0][index];
+        if (weight === 0) continue;
+        for (let outcome = 0; outcome < outcomeCount; outcome += 1) {
+          const edge = index * outcomeCount + outcome;
+          const p = chances[edge];
+          if (p === 0) continue;
+          const destination = destinations[edge];
+          const movement = p * weight;
+          following[0][destination] += movement;
+          for (let metric = 0; metric < metricCount; metric += 1) {
+            if (matches[outcome][metric]) {
+              chanceOnPull[metric] += movement;
+            } else {
+              following[metric + 1][destination] += p * current[metric + 1][index];
+            }
+          }
+        }
+      }
+      onPull.push(chanceOnPull);
+      cumulative.push(following.slice(1).map(mass => Math.max(0, 1 - mass.reduce((a, b) => a + b, 0))));
+      [current, following] = [following, current];
+    }
+    return { cumulative, onPull };
+  }
+
+  function counts(pulls, start, metric) {
+    // Index = count * stateCount + state. Traverse only occupied cells.
+    const size = (pulls + 1) * stateCount;
+    let current = new Float64Array(size);
+    let following = new Float64Array(size);
+    let active = [indexOf(start)];
+    current[active[0]] = 1;
+    for (let pull = 0; pull < pulls; pull += 1) {
+      const arrivals = [];
+      for (const cell of active) {
+        const weight = current[cell];
+        const index = cell % stateCount;
+        const countOffset = cell - index;
+        current[cell] = 0;
+        for (let outcome = 0; outcome < outcomeCount; outcome += 1) {
+          const edge = index * outcomeCount + outcome;
+          const moved = chances[edge] * weight;
+          if (moved === 0) continue;
+          const destination = countOffset + destinations[edge] + matches[outcome][metric] * stateCount;
+          if (following[destination] === 0) arrivals.push(destination);
+          following[destination] += moved;
+        }
+      }
+      [current, following] = [following, current];
+      active = arrivals;
+    }
+    const distribution = new Array(pulls + 1).fill(0);
+    for (const cell of active) distribution[Math.floor(cell / stateCount)] += current[cell];
+    return distribution;
+  }
+
+  return { outcomes, next, record, trace, counts };
+}
+
+if (typeof module !== "undefined") module.exports = { makeModel };
+
+"use strict";
+
+const { rules, banners } = JSON.parse(document.getElementById("dataset").textContent);
+const $ = id => document.getElementById(id);
+const colors = ["#95601e", "#6f49a1", "#08776a", "#526987", "#ac445c"];
+const labels = ["Any 5★", "Featured 5★", "Exactly 4★", "3★ Motive", "4★ or higher"];
+const maxBudget = Number($("budget").max);
+const svg = $("plot");
+const entries = Object.keys(banners);
+const states = Object.fromEntries(entries.map(key => [key, [0, 0, 0]]));
+const history = Object.fromEntries(entries.map(key => [key, []]));
+const visible = new Set([0, 1, 2, 4]);
+
+let bannerKey = entries[0];
+let view = "next";
+let budget = 100;
+let threshold = 10;
+let inspect = 10;
+let hover = null;
+let geometry = null;
+let modelCache = {};
+let traceCache = {};
+let countsCache = {};
+let drawn = null;
+
+const banner = () => banners[bannerKey];
+const chosenMetric = () => Number($("metric").value);
+const activeUpgrade = () => banner().limited && $("upgrade").checked;
+const metrics = () => banner().limited ? [0, 1, 2, 3, 4] : [0, 2, 3, 4];
+const targetMetric = () => banner().limited ? 1 : 0;
+const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, Math.round(Number(value) || 0)));
+const range = (first, last) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+const total = values => values.reduce((sum, value) => sum + value, 0);
+
+function percent(value, certainty = false) {
+  if (value <= 0) return "0%";
+  if (value >= .99995) return certainty ? "100%" : ">99.99%";
+  if (value < .00005) return "<0.01%";
+  return (100 * value).toFixed(2) + "%";
+}
+
+function state() {
+  const [age5, age4, featured4] = states[bannerKey];
+  return [age5, age4, activeUpgrade() ? Math.max(age4, featured4) : 0];
+}
+
+function modelKey() {
+  return [bannerKey, $("curve").value, activeUpgrade()].join("/");
+}
+
+function model() {
+  const key = modelKey();
+  if (modelCache.key !== key) {
+    modelCache = { key, value: makeModel(rules, banner(), $("curve").value, activeUpgrade()) };
+  }
+  return modelCache.value;
+}
+
+function trace() {
+  const key = [modelKey(), ...state()].join("/");
+  if (traceCache.key !== key) traceCache = { key, value: model().trace(maxBudget, state()) };
+  return traceCache.value;
+}
+
+function distribution() {
+  const key = [modelKey(), ...state(), chosenMetric(), budget].join("/");
+  if (countsCache.key !== key) countsCache = { key, value: model().counts(budget, state(), chosenMetric()) };
+  return countsCache.value;
+}
+
+function setState(next) {
+  states[bannerKey] = next;
+  history[bannerKey].length = 0;
+  render();
+}
+
+function changeState() {
+  const four = clamp($("age-four").value, 0, rules.fourDeadline - 1);
+  const age = clamp($("age-five").value, four, banner().hard - 1);
+  const featured = activeUpgrade() ? clamp($("age-featured").value, four, rules.featuredDeadline - 1) : 0;
+  setState([age, four, featured]);
+}
+
+function record(outcome) {
+  const before = state();
+  const after = model().record(before, outcome);
+  if (!after) return;
+  history[bannerKey].push(before);
+  states[bannerKey] = after;
+  render();
+}
+
+function addButton(container, title, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = title;
+  button.onclick = onClick;
+  container.append(button);
+  return button;
+}
+
+for (const key of entries) {
+  const { title, inGame } = banners[key];
+  const button = addButton($("banners"), title, () => {
+    bannerKey = key;
+    render();
+  });
+  button.dataset.banner = key;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = inGame;
+  button.append(subtitle);
+}
+
+for (const button of $("modes").querySelectorAll("button")) {
+  button.onclick = () => {
+    view = button.dataset.view;
+    render();
+  };
+}
+
+for (const id of ["age-five", "age-four", "age-featured"]) $(id).onchange = changeState;
+$("example").onclick = () => setState([8, 8, 8]);
+$("reset").onclick = () => setState([0, 0, 0]);
+$("curve").onchange = render;
+$("upgrade").onchange = () => {
+  for (const undo of Object.values(history)) undo.length = 0;
+  render();
+};
+$("metric").onchange = render;
+$("trace-type").onchange = render;
+$("budget").oninput = () => { $("budget-number").value = $("budget").value; };
+$("budget").onchange = $("budget-number").onchange = event => {
+  budget = clamp(event.target.value, 1, maxBudget);
+  render();
+};
+$("threshold").onchange = () => {
+  threshold = clamp($("threshold").value, 0, maxBudget);
+  render();
+};
+$("inspect").onchange = () => {
+  inspect = clamp($("inspect").value, 1, maxBudget);
+  hover = null;
+  render();
+};
+
+function showFields() {
+  const [age, four, featured] = state();
+  $("age-five").max = banner().hard - 1;
+  $("age-five").min = four;
+  $("age-five").value = age;
+  $("age-four").value = four;
+  $("age-featured").min = four;
+  $("age-featured").value = featured;
+  $("age-featured-field").hidden = !activeUpgrade();
+  $("upgrade-field").hidden = !banner().limited;
+  $("target-label").textContent = banner().limited ? "Pulls since featured 5★" : "Pulls since any 5★";
+  const remaining4 = rules.fourDeadline - four;
+  const remaining5 = banner().hard - age;
+  $("deadlines").textContent =
+    "4★ or higher within " + remaining4 + (remaining4 === 1 ? " pull" : " pulls") +
+    " · " + labels[targetMetric()] + " within " + remaining5 + (remaining5 === 1 ? " pull." : " pulls.");
+  $("budget").value = $("budget-number").value = budget;
+  $("threshold").value = threshold;
+  $("inspect").value = inspect;
+  const keep = Number($("metric").value || 2);
+  $("metric").replaceChildren();
+  for (const item of metrics()) {
+    const option = document.createElement("option");
+    option.value = item;
+    option.textContent = labels[item];
+    $("metric").append(option);
+  }
+  $("metric").value = metrics().includes(keep) ? keep : 2;
+}
+
+function showRecord() {
+  const container = $("outcome-buttons");
+  container.replaceChildren();
+  const possible = model().outcomes(state());
+  const choices = banner().limited
+    ? [[4, "3★"], [3, activeUpgrade() ? "Other 4★" : "4★"], [0, "Featured 5★"], [1, "Other 5★"]]
+    : [[4, "3★"], [3, "4★"], [0, "5★"]];
+  if (activeUpgrade()) choices.splice(1, 0, [2, "Featured 4★"]);
+  for (const [outcome, label] of choices) {
+    const representative = outcome === 3 && banner().limited && !activeUpgrade()
+      ? possible[2] + possible[3] : possible[outcome];
+    const button = addButton(container, label, () => record(outcome));
+    button.disabled = representative === 0;
+    button.setAttribute("aria-label", "Record " + label);
+  }
+  const undo = addButton(container, "Undo", () => {
+    states[bannerKey] = history[bannerKey].pop();
+    render();
+  });
+  undo.disabled = !history[bannerKey].length;
+}
+
+function stat(label, value) {
+  const block = document.createElement("div");
+  block.className = "stat";
+  const caption = document.createElement("small");
+  const number = document.createElement("strong");
+  caption.textContent = label;
+  number.textContent = value;
+  block.append(caption, number);
+  $("results").append(block);
+}
+
+function showNext() {
+  $("chart-title").textContent = "Odds on your next pull";
+  $("chart-description").textContent = "Exactly one rarity drops on each pull. These three odds add up to 100%.";
+  const probabilities = model().next(state());
+  for (const index of [3, 2, 0]) {
+    const bar = document.createElement("div");
+    bar.className = "bar-row";
+    bar.setAttribute("role", "listitem");
+    bar.style.setProperty("--series", colors[index]);
+    bar.innerHTML = "<strong>" + labels[index] + "</strong><div class='bar-track'><div class='bar-fill'></div></div><strong>" +
+      percent(probabilities[index], probabilities[index] === 1) + "</strong>";
+    bar.querySelector(".bar-fill").style.width = (100 * probabilities[index]) + "%";
+    $("next-chart").append(bar);
+  }
+  if (banner().limited) {
+    stat("Featured 5★, included in any 5★", percent(probabilities[1], probabilities[1] === 1));
+  }
+  const four = state()[1];
+  let note = "A 4★ or 5★ resets the consecutive 3★ counter in this model.";
+  if (four === rules.fourDeadline - 1) {
+    note = "Your next pull is guaranteed to be 4★ or higher under the rolling guarantee.";
+  } else if (four === rules.fourDeadline - 2 && probabilities[2] === rules.baseFour) {
+    note = "At eight consecutive 3★ pulls, the ninth pull still has the ordinary 6% exactly-4★ chance in this model.";
+  }
+  $("graph-note").textContent = note;
+  showRecord();
+}
+
+function addSvg(tag, attributes = {}, content = "") {
+  const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) item.setAttribute(name, value);
+  item.textContent = content;
+  svg.append(item);
+  return item;
+}
+
+function drawFrame(domain, maximum, xLabel, xTicks) {
+  svg.replaceChildren();
+  const width = Math.max(270, svg.clientWidth), height = svg.clientHeight || 280;
+  const left = 45, right = width - 20, top = 19, bottom = height - 45;
+  const [first, last] = domain;
+  const x = value => left + (right - left) * (value - first) / (last - first);
+  const y = value => bottom - (bottom - top) * Math.min(value, maximum) / maximum;
+  svg.setAttribute("viewBox", [0, 0, width, height].join(" "));
+  const text = (x, y, value, anchor = "middle") => addSvg("text", {
+    x, y, "text-anchor": anchor, fill: "#476269", "font-size": 12,
+  }, value);
+  for (const ratio of [0, .25, .5, .75, 1]) {
+    const tick = ratio * maximum;
+    addSvg("line", { x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: "#d8e4db" });
+    text(left - 6, y(tick) + 4, Math.round(tick * 100) + "%", "end");
+  }
+  for (const tick of xTicks) text(x(tick), bottom + 18, String(tick));
+  text((left + right) / 2, height - 6, xLabel);
+  geometry = { left, right, top, bottom, first, last };
+  return { x, y, left, right, top, bottom };
+}
+
+function points(values, xf, yf, first = 0) {
+  return values.map((value, i) => xf(i + first) + "," + yf(value)).join(" ");
+}
+
+function legendItem(label, color, toggle) {
+  const item = document.createElement(toggle ? "label" : "span");
+  if (toggle) {
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = visible.has(toggle.index);
+    check.onchange = toggle.action;
+    item.append(check);
+  }
+  const swatch = document.createElement("i");
+  swatch.className = "swatch";
+  swatch.style.setProperty("--series", color);
+  item.append(swatch, label);
+  $("legend").append(item);
+}
+
+function selectedCount() {
+  return hover === null ? threshold : hover;
+}
+
+function showCountStats() {
+  const probability = drawn.values;
+  const mean = probability.reduce((sum, value, count) => sum + value * count, 0);
+  const certainty = drawn.metric === 4 && threshold <= drawn.floor;
+  $("results").replaceChildren();
+  stat("Mean count", mean.toFixed(2));
+  stat("Chance of at least " + threshold, percent(total(probability.slice(threshold)), certainty));
+  stat("Chance of exactly " + selectedCount(), percent(probability[selectedCount()] || 0));
+  if (drawn.metric === 2 || drawn.metric === 4) {
+    stat("Guaranteed 4★ or higher", String(drawn.floor));
+  }
+}
+
+function drawCounts() {
+  const probability = drawn.values;
+  const peak = Math.max(...probability);
+  const shown = probability.map((value, i) => value >= Math.max(peak / 900, .0001) ? i : null)
+    .filter(value => value !== null);
+  const end = Math.max(shown.at(-1), 1);
+  const start = Math.max(0, Math.min(shown[0], end - 1) - 1);
+  const steps = Math.max(1, Math.ceil((end - start) / 9));
+  const ticks = range(0, Math.floor((end - start) / steps)).map(n => start + n * steps);
+  const maximum = Math.min(1, Math.max(.1, Math.ceil((peak + 1e-12) * 20) / 20));
+  const { x, y, bottom } = drawFrame([start - .55, end + 1.55], maximum, "Number of results", ticks);
+  const width = Math.min(38, (x(start + 1) - x(start)) * .76);
+  for (const n of range(start, end + 1)) {
+    const value = probability[n] || 0;
+    const bar = addSvg("rect", {
+      x: x(n) - width / 2, y: y(value), width, height: bottom - y(value), rx: 2,
+      fill: colors[drawn.metric], opacity: n >= threshold ? 1 : .38,
+    });
+    const title = document.createElementNS(svg.namespaceURI, "title");
+    title.textContent = "Exactly " + n + " · " + percent(value, value === 1);
+    bar.append(title);
+  }
+  addCursor(x, selectedCount(), bottom);
+}
+
+function addCursor(x, value, bottom) {
+  if (value >= geometry.first && value <= geometry.last) {
+    addSvg("line", { x1: x(value), x2: x(value), y1: geometry.top, y2: bottom,
+      stroke: "#24444b", "stroke-dasharray": "3 4", "pointer-events": "none" });
+  }
+}
+
+function qualifyingGuarantee(pull, metric) {
+  if (metric === 4) return pull >= rules.fourDeadline - state()[1];
+  if (metric === 0 || metric === targetMetric()) return pull >= banner().hard - state()[0];
+  return false;
+}
+
+function showTraceStats() {
+  const pull = hover ?? inspect;
+  const index = drawn.kind === "cumulative" ? pull : pull - 1;
+  $("results").replaceChildren();
+  for (const metric of metrics().filter(item => visible.has(item))) {
+    const value = drawn.values[index][metric];
+    const known = drawn.kind === "cumulative" && qualifyingGuarantee(pull, metric);
+    stat(labels[metric] + " · " + pull, percent(value, known));
+  }
+}
+
+function drawTrace() {
+  const first = drawn.kind === "cumulative" ? 0 : 1;
+  const ticks = [first, 25, 50, 75, 100, 125, 150];
+  const { x, y, bottom } = drawFrame([first, maxBudget], 1, "Future pull number", ticks);
+  for (const index of metrics().filter(item => visible.has(item))) {
+    addSvg("polyline", {
+      points: points(drawn.values.map(values => values[index]), x, y, first),
+      stroke: colors[index], "stroke-width": 2.3, fill: "none", "stroke-linejoin": "round",
+      "stroke-dasharray": index === 4 ? "5 4" : "none",
+    });
+  }
+  addCursor(x, hover ?? inspect, bottom);
+}
+
+function showPityStats() {
+  const pull = hover ?? state()[0] + 1;
+  $("results").replaceChildren();
+  stat("Pity pull", String(pull));
+  stat("Power fit", percent(banner().hazards.power[pull - 1], pull === banner().hard));
+  stat("Exponential fit", percent(banner().hazards.exponential[pull - 1], pull === banner().hard));
+}
+
+function drawPity() {
+  const { hard, hazards, bounds } = banner();
+  const { x, y, bottom } = drawFrame([1, hard], 1, "Pull in the current 5★ streak", [1, 20, 40, 65, hard]);
+  const polygon = points(bounds[0], x, y, 1) + " " + bounds[1].map((v, i) => x(i + 1) + "," + y(v)).reverse().join(" ");
+  addSvg("polygon", { points: polygon, fill: colors[targetMetric()], opacity: .14 });
+  for (const key of ["power", "exponential"]) {
+    addSvg("polyline", { points: points(hazards[key], x, y, 1),
+      stroke: key === "power" ? colors[targetMetric()] : "#283f44",
+      "stroke-width": 2.3, "stroke-dasharray": key === "power" ? "none" : "5 4", fill: "none" });
+  }
+  for (const pull of [1, rules.softStart - 1, hard - 1, hard]) {
+    addSvg("circle", { cx: x(pull), cy: y(hazards.power[pull - 1]), r: 3.5,
+      fill: "#fffefa", stroke: colors[targetMetric()], "stroke-width": 2 });
+  }
+  addCursor(x, hover ?? state()[0] + 1, bottom);
+}
+
+function drawPlot() {
+  if (view === "counts") drawCounts();
+  if (view === "trace") drawTrace();
+  if (view === "pity") drawPity();
+}
+
+function updatePlotStats() {
+  if (view === "counts") showCountStats();
+  if (view === "trace") showTraceStats();
+  if (view === "pity") showPityStats();
+}
+
+function position(event) {
+  if (!geometry) return null;
+  const rect = svg.getBoundingClientRect();
+  const px = event.clientX - rect.left;
+  const { left, right, top, bottom, first, last } = geometry;
+  const py = event.clientY - rect.top;
+  if (px < left || px > right || py < top || py > bottom) return null;
+  return clamp(first + (last - first) * (px - left) / (right - left),
+    view === "counts" ? 0 : 1, view === "pity" ? banner().hard : view === "counts" ? budget : maxBudget);
+}
+
+svg.onpointermove = event => {
+  const value = position(event);
+  if (hover === value) return;
+  hover = value;
+  drawPlot();
+  updatePlotStats();
+};
+svg.onpointerleave = () => {
+  hover = null;
+  drawPlot();
+  updatePlotStats();
+};
+svg.onclick = event => {
+  const value = position(event);
+  if (value === null) return;
+  if (view === "counts") threshold = value;
+  if (view === "trace") inspect = value;
+  render();
+};
+
+function showPublished() {
+  const key = activeUpgrade() ? "upgrade" : "rolling";
+  const values = banner().stationary[key][$("curve").value];
+  const parts = [
+    [labels[0], banner().publishedAny, values[0]],
+    ...(banner().limited ? [[labels[1], banner().publishedTarget, values[1]]] : []),
+    [labels[2], rules.publishedFour, values[2]],
+    [labels[3], 1 - banner().publishedAny - rules.publishedFour, values[3]],
+  ];
+  $("rate-table").innerHTML = "<table><thead><tr><th>Drop</th><th>Published overall</th><th>Model average</th></tr></thead><tbody>" +
+    parts.map(([name, published, modeled], i) => "<tr><td>" + name + "</td><td>" + percent(published) +
+      (i === parts.length - 1 ? " (inferred)" : "") + "</td><td>" + percent(modeled) + "</td></tr>").join("") +
+    "</tbody></table>";
+}
+
+function render() {
+  hover = null;
+  geometry = null;
+  $("banners").querySelectorAll("button").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.banner === bannerKey);
+  });
+  $("modes").querySelectorAll("button").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.view === view);
+  });
+  showFields();
+  showPublished();
+  $("session-controls").hidden = view !== "counts";
+  $("trace-controls").hidden = view !== "trace";
+  $("record").hidden = $("next-chart").hidden = view !== "next";
+  $("plot").hidden = $("export-controls").hidden = view === "next";
+  $("next-chart").replaceChildren();
+  $("results").replaceChildren();
+  $("legend").replaceChildren();
+  if (view === "next") {
+    showNext();
+    return;
+  }
+  if (view === "counts") {
+    $("chart-title").textContent = "How many will I get?";
+    $("chart-description").textContent = "Each bar is the chance of that exact count in " + budget + " future pulls.";
+    const floor = Math.floor((budget + state()[1]) / rules.fourDeadline);
+    drawn = { values: distribution(), metric: chosenMetric(), floor };
+    legendItem("Counts meeting your threshold", colors[drawn.metric]);
+    $("graph-note").textContent = "The minimum is " + floor + " results of 4★ or higher. A 5★ can fill one of those spots. CSV includes the full distribution.";
+  }
+  if (view === "trace") {
+    const kind = $("trace-type").value;
+    const isCumulative = kind === "cumulative";
+    $("chart-title").textContent = isCumulative ? "Chance of at least one by pull N" : "Odds on future pull N";
+    $("chart-description").textContent = isCumulative
+      ? "Chance of having seen each outcome at least once within the budget."
+      : "Average on pull N when the intermediate outcomes are still unknown.";
+    drawn = { kind, values: trace()[kind] };
+    for (const index of metrics()) {
+      legendItem(labels[index], colors[index], { index, action: () => {
+        if (visible.has(index)) visible.delete(index);
+        else visible.add(index);
+        drawPlot();
+        updatePlotStats();
+      } });
+    }
+    $("graph-note").textContent = "These forecasts start from the counters above. Record a known result in Next pull to update them.";
+  }
+  if (view === "pity") {
+    $("chart-title").textContent = "5★ odds during a target drought";
+    $("chart-description").textContent = "Conditional chance of " + labels[targetMetric()].toLowerCase() +
+      " on the next pull after missing that target.";
+    legendItem("Power fit", colors[targetMetric()]);
+    legendItem("Exponential fit (dashed)", "#283f44");
+    $("graph-note").textContent = "Circles mark published anchors. Shading uses the published endpoints and the increasing-rate rule.";
+  }
+  drawPlot();
+  updatePlotStats();
+}
+
+$("export").onclick = () => {
+  let rows;
+  if (view === "counts") rows = [["count", chosenMetric() === 1 ? "p_featured_5" : "probability"],
+    ...drawn.values.map((value, count) => [count, value])];
+  if (view === "trace") rows = [["pull", ...metrics().map(i => labels[i])],
+    ...drawn.values.map((values, i) => [drawn.kind === "cumulative" ? i : i + 1, ...metrics().map(metric => values[metric])])];
+  if (view === "pity") rows = [["streak_pull", "power_fit", "exponential_fit", "endpoint_lower", "endpoint_upper"],
+    ...banner().hazards.power.map((value, i) => [i + 1, value, banner().hazards.exponential[i],
+      banner().bounds[0][i], banner().bounds[1][i]])];
+  if (!rows) return;
+  const url = URL.createObjectURL(new Blob([rows.map(row => row.join(",")).join("\r\n")], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = bannerKey + "-" + view + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+new ResizeObserver(() => { if (!svg.hidden) drawPlot(); }).observe(svg);
+render();
+
+</script>
+</body>
+</html>
